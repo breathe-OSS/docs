@@ -107,6 +107,7 @@
         <a href="#ep-history"><code>/historical-data</code></a>
         <a href="#ep-weather"><code>/weather-history</code></a>
         <a href="#ep-seasonal"><code>/seasonal/{id}</code></a>
+        <a href="#ep-forecast"><code>/forecast/{id}</code></a>
         <a href="#ep-health"><code>/health</code></a>
       </div>
       <div class="toc-group">
@@ -665,6 +666,68 @@
           </details>
         </div>
 
+        <div class="endpoint" id="ep-forecast">
+          <div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/forecast/<var>{zone_id}</var></span></div>
+          <h3>Forecast (experimental)</h3>
+          <p>
+            A short range PM<sub>2.5</sub> and PM<sub>10</sub> forecast for the Jammu and Srinagar city averages, from 15 minutes to 24 hours ahead. It only exists for <code>jammu_city</code> and <code>srinagar</code>. A sensor ID in either city returns its city's forecast, and every other zone gets a <code>404</code>. If the city hasn't reported in the last hour you get a <code>503</code>. Responses are cached for 5 minutes.
+          </p>
+          <p>
+            Each horizon blends the latest 15 minute reading with the reading from 24 hours before the target time, using a fixed weight per city, pollutant and horizon. The weights were picked on the first 60% of the city history and graded on the last 40%. There, the error at 3 to 12 hours came out 13 to 26% lower than just repeating the current reading. At 24 hours the blend is the current reading, and at 15 and 30 minutes it's close to it. The model knows nothing about weather, so a front or a rain spell will catch it out.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>zone_id</code>, <code>zone_name</code></td><td><span class="type">string</span></td><td>The city the forecast is for, even when you asked with a sensor ID.</td></tr>
+                <tr><td><code>model</code></td><td><span class="type">string</span></td><td>Which version of the weights produced it.</td></tr>
+                <tr><td><code>issued_at</code></td><td><span class="type">integer</span></td><td>Start of the latest 15 minute bucket the forecast starts from.</td></tr>
+                <tr><td><code>current</code></td><td><span class="type">object</span></td><td>That bucket's average <code>pm2_5</code> and <code>pm10</code>.</td></tr>
+                <tr><td><code>points[].horizon_minutes</code>, <code>ts</code></td><td><span class="type">integer</span></td><td>How far ahead (15, 30, 60, 180, 360, 720 or 1440) and the time it's for.</td></tr>
+                <tr><td><code>points[].pm2_5</code>, <code>pm10</code></td><td><span class="type">number</span></td><td>Forecast concentration, µg/m³.</td></tr>
+                <tr><td><code>points[].us_aqi</code>, <code>aqi</code></td><td><span class="type">integer</span></td><td>Those concentrations on each AQI scale.</td></tr>
+                <tr><td><code>points[].uses_day_before</code></td><td><span class="type">boolean</span></td><td>False when the reading from a day before was missing, so the point is just the current reading.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <details class="expander">
+            <summary>Example response for a Jammu sensor (trimmed)<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></summary>
+            <div class="expander-body">
+              <div class="code">
+                <div class="code-head">GET /forecast/gandhi-nagar</div>
+                <pre><code class="lang-json">{
+  "zone_id": "jammu_city",
+  "zone_name": "Jammu",
+  "model": "insights-blend-1",
+  "experimental": true,
+  "issued_at": 1794825000,
+  "current": { "pm2_5": 51.64, "pm10": 72.35 },
+  "points": [
+    {
+      "horizon_minutes": 180,
+      "ts": 1794835800,
+      "pm2_5": 84.06,
+      "pm10": 110.51,
+      "us_aqi": 170,
+      "aqi": 179,
+      "uses_day_before": true
+    },
+    {
+      "horizon_minutes": 720,
+      "ts": 1794868200,
+      "pm2_5": 43.2,
+      "pm10": 65.05,
+      "us_aqi": 119,
+      "aqi": 71,
+      "uses_day_before": true
+    }
+  ]
+}</code></pre>
+              </div>
+            </div>
+          </details>
+        </div>
+
         <div class="endpoint" id="ep-health">
           <div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/health</span></div>
           <h3>Health check</h3>
@@ -850,10 +913,10 @@
             <thead><tr><th>Code</th><th>When</th></tr></thead>
             <tbody>
               <tr><td><code>400</code></td><td>A calendar window in <code>time_range</code> that doesn't parse, runs backwards or starts before 2000.</td></tr>
-              <tr><td><code>404</code></td><td>An unknown zone on <code>/aqi/zone</code>, <code>/aqi/zones</code>, <code>/seasonal</code> or <code>/weather-history</code>, or a path that doesn't exist.</td></tr>
+              <tr><td><code>404</code></td><td>An unknown zone on <code>/aqi/zone</code>, <code>/aqi/zones</code>, <code>/seasonal</code> or <code>/weather-history</code>, any zone outside Jammu and Srinagar on <code>/forecast</code>, or a path that doesn't exist.</td></tr>
               <tr><td><code>422</code></td><td>A missing or badly typed parameter, caught by FastAPI before our code runs.</td></tr>
               <tr><td><code>500</code></td><td>Something broke on our side. A malformed rolling range like <code>xh</code> can also land here, which we know isn't ideal.</td></tr>
-              <tr><td><code>503</code></td><td><code>/health</code> only, when the database or cache is down.</td></tr>
+              <tr><td><code>503</code></td><td><code>/health</code> when the database or cache is down, or <code>/forecast</code> when the city has no reading from the last hour.</td></tr>
             </tbody>
           </table>
         </div>
