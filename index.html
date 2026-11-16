@@ -108,6 +108,7 @@
         <a href="#ep-weather"><code>/weather-history</code></a>
         <a href="#ep-seasonal"><code>/seasonal/{id}</code></a>
         <a href="#ep-forecast"><code>/forecast/{id}</code></a>
+        <a href="#ep-forecast-record"><code>/forecast/{id}/track-record</code></a>
         <a href="#ep-health"><code>/health</code></a>
       </div>
       <div class="toc-group">
@@ -682,7 +683,8 @@
                 <tr><td><code>zone_id</code>, <code>zone_name</code></td><td><span class="type">string</span></td><td>The city the forecast is for, even when you asked with a sensor ID.</td></tr>
                 <tr><td><code>model</code></td><td><span class="type">string</span></td><td>Which version of the weights produced it.</td></tr>
                 <tr><td><code>issued_at</code></td><td><span class="type">integer</span></td><td>Start of the latest 15 minute bucket the forecast starts from.</td></tr>
-                <tr><td><code>current</code></td><td><span class="type">object</span></td><td>That bucket's average <code>pm2_5</code> and <code>pm10</code>.</td></tr>
+                <tr><td><code>current</code></td><td><span class="type">object</span></td><td>That bucket's average <code>pm2_5</code> and <code>pm10</code>, plus <code>us_aqi</code> from those two.</td></tr>
+                <tr><td><code>recent[]</code></td><td><span class="type">array</span></td><td>Hourly averages for the last 12 hours (<code>ts</code>, <code>pm2_5</code>, <code>pm10</code>, <code>us_aqi</code>), oldest first, so you can draw the run up to the forecast.</td></tr>
                 <tr><td><code>points[].horizon_minutes</code>, <code>ts</code></td><td><span class="type">integer</span></td><td>How far ahead (15, 30, 60, 180, 360, 720 or 1440) and the time it's for.</td></tr>
                 <tr><td><code>points[].pm2_5</code>, <code>pm10</code></td><td><span class="type">number</span></td><td>Forecast concentration, µg/m³.</td></tr>
                 <tr><td><code>points[].us_aqi</code>, <code>aqi</code></td><td><span class="type">integer</span></td><td>Those concentrations on each AQI scale.</td></tr>
@@ -726,6 +728,26 @@
               </div>
             </div>
           </details>
+        </div>
+
+        <div class="endpoint" id="ep-forecast-record">
+          <div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/forecast/<var>{zone_id}</var>/track-record?days=<var>7</var></span></div>
+          <h3>Forecast track record</h3>
+          <p>
+            How the forecast did over the last <code>days</code> days (1 to 30, default 7). It replays the same frozen model over the stored city averages, so each graded forecast only uses readings from before its own forecast time. A forecast counts as right when its US AQI (from PM<sub>2.5</sub> and PM<sub>10</sub>) falls in the same category as the measured value at the target time. Every rate comes with what plain persistence (repeating the reading at forecast time) would have scored over the same targets. Graded horizons are 1, 3, 6 and 12 hours. Responses are cached for 15 minutes.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>from</code>, <code>to</code></td><td><span class="type">integer</span></td><td>First and last target time graded.</td></tr>
+                <tr><td><code>overall</code></td><td><span class="type">object</span></td><td><code>forecasts</code>, <code>right</code>, <code>right_rate</code> and <code>persistence_right_rate</code> across every graded horizon.</td></tr>
+                <tr><td><code>horizons[]</code></td><td><span class="type">array</span></td><td>The same per horizon, plus <code>mean_miss_pm2_5</code>, the average PM<sub>2.5</sub> miss in µg/m³.</td></tr>
+                <tr><td><code>daily[]</code></td><td><span class="type">array</span></td><td>Per IST day of the target time, <code>date</code>, <code>forecasts</code>, <code>right</code> and <code>right_rate</code>.</td></tr>
+                <tr><td><code>series</code></td><td><span class="type">object</span></td><td>Keyed by horizon in minutes. Each point has <code>ts</code>, <code>forecast_pm2_5</code>, <code>actual_pm2_5</code>, <code>forecast_us_aqi</code>, <code>actual_us_aqi</code> and <code>right</code>. Hourly for up to 13 days, then thinned to every few hours.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div class="endpoint" id="ep-health">
@@ -913,7 +935,7 @@
             <thead><tr><th>Code</th><th>When</th></tr></thead>
             <tbody>
               <tr><td><code>400</code></td><td>A calendar window in <code>time_range</code> that doesn't parse, runs backwards or starts before 2000.</td></tr>
-              <tr><td><code>404</code></td><td>An unknown zone on <code>/aqi/zone</code>, <code>/aqi/zones</code>, <code>/seasonal</code> or <code>/weather-history</code>, any zone outside Jammu and Srinagar on <code>/forecast</code>, or a path that doesn't exist.</td></tr>
+              <tr><td><code>404</code></td><td>An unknown zone on <code>/aqi/zone</code>, <code>/aqi/zones</code>, <code>/seasonal</code> or <code>/weather-history</code>, any zone outside Jammu and Srinagar on <code>/forecast</code> and its track record, or a path that doesn't exist.</td></tr>
               <tr><td><code>422</code></td><td>A missing or badly typed parameter, caught by FastAPI before our code runs.</td></tr>
               <tr><td><code>500</code></td><td>Something broke on our side. A malformed rolling range like <code>xh</code> can also land here, which we know isn't ideal.</td></tr>
               <tr><td><code>503</code></td><td><code>/health</code> when the database or cache is down, or <code>/forecast</code> when the city has no reading from the last hour.</td></tr>

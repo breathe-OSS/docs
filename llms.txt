@@ -16,7 +16,8 @@
 - GET /historical-data/{location}/{time_range}/{interval}/{metrics}?format=json|csv: archived sensor readings, streamed. Metrics include the raw versions (pm2.5_raw and so on) and a per bucket us_aqi, us_aqi_raw, naqi or naqi_raw
 - GET /weather-history/{zone_id}/{time_range}/{interval}: weather condition and precipitation per bucket, aligned with historical-data
 - GET /seasonal/{zone_id}: twelve monthly normals from reanalysis, with sensor averages where there's enough data
-- GET /forecast/{zone_id}: experimental 15 minute to 24 hour PM2.5 and PM10 forecast for jammu_city and srinagar (sensor IDs in those cities map to their city), with us_aqi and aqi per horizon
+- GET /forecast/{zone_id}: experimental 15 minute to 24 hour PM2.5 and PM10 forecast for jammu_city and srinagar (sensor IDs in those cities map to their city), with us_aqi and aqi per horizon, plus the last 12 hours hourly
+- GET /forecast/{zone_id}/track-record?days=7: the forecast replayed over the last 1 to 30 days and graded by US AQI category, per horizon, per day and as a series, next to plain persistence
 - GET /health: database and cache status
 
 ## Notes
