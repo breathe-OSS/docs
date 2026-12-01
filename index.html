@@ -846,10 +846,10 @@
           Low cost sensors on someone's balcony get things blown on them, sprayed near them and occasionally set on fire next to them, and one bad reading can drag a whole zone into "hazardous". So before a sensor's reading is used, it's checked against a few limits.
         </p>
         <ul>
-          <li>A reading above 600 µg/m³ of PM2.5 or 900 of PM10 is thrown out, since real air in these zones doesn't get there.</li>
+          <li>A reading above 600 µg/m³ of PM2.5 or 900 of PM10 is thrown out, since real air in these zones doesn't get there. From October to February the ceilings go up to 3000 and 5000, because Srinagar's winter nights with heating smoke really do sit near 600.</li>
           <li>A PM2.5 jump of more than 200 µg/m³ inside an hour is treated as local interference and thrown out. From October to February the limit is 300, because cold nights with heating smoke and temperature inversions really do push the air up that fast.</li>
           <li>A sensor that trips either check is left out of its zone for an hour (its <code>status</code> is <code>grace_period</code> during that time) so it can't flicker back in on the next refresh.</li>
-          <li>During Diwali (the dates are kept in the API's <code>festivals.json</code>), the jump check is turned off and the ceilings go up to the sensor's hardware limit of 999, because firecracker spikes on those nights are real and filtering them out would hide exactly what people want to see.</li>
+          <li>During Diwali (the dates are kept in the API's <code>festivals.json</code>), the jump check is turned off (and the ceilings would go up to the sensor's hardware limit of 999 if the winter ones weren't already higher), because firecracker spikes on those nights are real and filtering them out would hide exactly what people want to see.</li>
         </ul>
         <p>
           If every sensor in a zone is filtered or offline, the zone falls back to Open-Meteo for that refresh, as described in <a href="#concept-sources">ground sensors and satellite estimates</a>.
