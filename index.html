@@ -197,6 +197,9 @@
         <p>
           A sensor ID works everywhere a zone ID does: <code>/aqi/zone/{id}</code>, <code>/aqi/zones</code>, <code>/historical-data</code>, <code>/weather-history</code> and <code>/seasonal</code> (which uses the district's climatology). The old district zones and their averaged readings are still served exactly as before, because the current Android and iOS releases depend on them, but new code should use the per sensor layout.
         </p>
+        <p>
+          Every ID in that layout also has a page in the web app at <code>https://breatheoss.app/zone/{id}</code>, so you can link straight to the live reading for a place, like <a href="https://breatheoss.app/zone/gandhi-nagar">Gandhi Nagar</a>, <a href="https://breatheoss.app/zone/kanipora">Kanipora</a> or <a href="https://breatheoss.app/zone/anantnag_city">Anantnag</a>. District pages like <a href="https://breatheoss.app/zone/srinagar">Srinagar</a> and <a href="https://breatheoss.app/zone/jammu_city">Jammu</a> show the average of their sensors.
+        </p>
 
         <h3 id="concept-raw">Calibrated and raw readings</h3>
         <p>
